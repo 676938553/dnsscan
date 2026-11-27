@@ -256,19 +256,14 @@ final class ServiceProbeEngine {
         var edgeLoc = target.defaultLocation
 
         if !resolvedIp.isEmpty && !DnsWireProtocol.isFakeIp(resolvedIp) {
-            cacheLock.lock()
-            let cached = edgeGeoCache[resolvedIp]
-            cacheLock.unlock()
-
+            let cached = readCachedGeo(for: resolvedIp)
             let geo: GeoLookupInfo?
             if let cached {
                 geo = cached
             } else {
                 let fetched = await envDetector.lookupIpGeoQuick(resolvedIp)
                 if let fetched {
-                    cacheLock.lock()
-                    edgeGeoCache[resolvedIp] = fetched
-                    cacheLock.unlock()
+                    writeCachedGeo(fetched, for: resolvedIp)
                 }
                 geo = fetched
             }
@@ -313,6 +308,18 @@ final class ServiceProbeEngine {
             errorReason: errReason,
             lastProbeTime: Date()
         )
+    }
+
+    private func readCachedGeo(for ip: String) -> GeoLookupInfo? {
+        cacheLock.lock()
+        defer { cacheLock.unlock() }
+        return edgeGeoCache[ip]
+    }
+
+    private func writeCachedGeo(_ info: GeoLookupInfo, for ip: String) {
+        cacheLock.lock()
+        edgeGeoCache[ip] = info
+        cacheLock.unlock()
     }
 
     static func resolveIpv4Sync(host: String) -> String? {

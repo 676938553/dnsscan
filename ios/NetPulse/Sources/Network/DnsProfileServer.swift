@@ -18,7 +18,7 @@ final class DnsProfileServer {
         currentFilename = "netpulse-\(server.id).mobileconfig"
 
         return await withCheckedContinuation { continuation in
-            var resumed = false
+            let resumeGate = ResumeOnceGate()
             do {
                 let params = NWParameters.tcp
                 params.requiredLocalEndpoint = NWEndpoint.hostPort(host: .ipv4(.loopback), port: .any)
@@ -29,14 +29,12 @@ final class DnsProfileServer {
                     guard let self else { return }
                     switch state {
                     case .ready:
-                        if !resumed, let port = newListener.port?.rawValue {
-                            resumed = true
+                        if let port = newListener.port?.rawValue, resumeGate.tryAcquire() {
                             let url = URL(string: "http://127.0.0.1:\(port)/\(self.currentFilename)")
                             continuation.resume(returning: url)
                         }
                     case .failed, .cancelled:
-                        if !resumed {
-                            resumed = true
+                        if resumeGate.tryAcquire() {
                             continuation.resume(returning: nil)
                         }
                     default:
@@ -50,8 +48,7 @@ final class DnsProfileServer {
 
                 newListener.start(queue: queue)
             } catch {
-                if !resumed {
-                    resumed = true
+                if resumeGate.tryAcquire() {
                     continuation.resume(returning: nil)
                 }
             }
@@ -100,5 +97,17 @@ final class DnsProfileServer {
     func stop() {
         listener?.cancel()
         listener = nil
+    }
+}
+
+private final class ResumeOnceGate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var acquired = false
+    func tryAcquire() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        if acquired { return false }
+        acquired = true
+        return true
     }
 }

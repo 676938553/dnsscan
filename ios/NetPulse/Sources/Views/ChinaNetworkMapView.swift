@@ -115,8 +115,11 @@ struct ChinaNetworkMapView: View {
 
                 // Radar sweep around user city
                 let radarR = min(170.0, max(64.0, 68.0 * effZoom))
-                let rad = radarAngle * .pi / 180.0
-                let radarEnd = CGPoint(x: originPos.x + cos(rad) * radarR, y: originPos.y + sin(rad) * radarR)
+                let rad: Double = radarAngle * Double.pi / 180.0
+                let radarEnd = CGPoint(
+                    x: originPos.x + CGFloat(Foundation.cos(rad) * radarR),
+                    y: originPos.y + CGFloat(Foundation.sin(rad) * radarR)
+                )
                 context.stroke(
                     Path(ellipseIn: CGRect(x: originPos.x - radarR, y: originPos.y - radarR, width: radarR * 2, height: radarR * 2)),
                     with: .color(NPColors.cyan.opacity(0.09)),
@@ -332,8 +335,11 @@ struct ChinaNetworkMapView: View {
             let rect = CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2)
             context.stroke(Path(ellipseIn: rect), with: .color(color.opacity(0.28)), lineWidth: 5)
             context.stroke(Path(ellipseIn: rect), with: .color(color), lineWidth: 1.8)
-            let ang = packetPhase * 2 * .pi
-            let orb = CGPoint(x: center.x + cos(ang) * r, y: center.y + sin(ang) * r)
+            let ang: Double = packetPhase * 2.0 * Double.pi
+            let orb = CGPoint(
+                x: center.x + CGFloat(Foundation.cos(ang)) * r,
+                y: center.y + CGFloat(Foundation.sin(ang)) * r
+            )
             context.fill(Path(ellipseIn: CGRect(x: orb.x - 3, y: orb.y - 3, width: 6, height: 6)), with: .color(.white))
             if let text = pillText {
                 drawPill(context: &context, canvasSize: canvasSize, center: CGPoint(x: center.x, y: center.y - r - 14), text: text, accent: color)
