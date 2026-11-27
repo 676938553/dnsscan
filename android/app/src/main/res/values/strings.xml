@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">NetPulse 网络脉络</string>
+    <string name="vpn_channel_name">DNS 优化隧道</string>
+    <string name="vpn_channel_desc">显示当前激活的 DNS 优化线路及实时状态</string>
+</resources>
