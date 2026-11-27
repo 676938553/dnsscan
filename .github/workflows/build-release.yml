@@ -46,11 +46,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Select Xcode 16
+      - name: Verify Xcode & Installed iOS SDK
         run: |
-          XCODE_APP=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | tail -n 1 || echo "/Applications/Xcode.app")
-          sudo xcode-select -s "$XCODE_APP"
+          # Prefer default runner Xcode (has matching iOS SDK & Simulator preinstalled);
+          # if it lacks iphoneos SDK, scan /Applications/Xcode*.app for one that has iphoneos.
+          if ! xcodebuild -showsdks | grep -q "iphoneos"; then
+            for app in $(ls -dr /Applications/Xcode*.app 2>/dev/null); do
+              if DEVELOPER_DIR="$app/Contents/Developer" xcodebuild -showsdks 2>/dev/null | grep -q "iphoneos"; then
+                sudo xcode-select -s "$app"
+                break
+              fi
+            done
+          fi
           xcodebuild -version
+          xcodebuild -showsdks
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -62,12 +71,19 @@ jobs:
       - name: Run iOS Simulator Unit Tests
         working-directory: ios
         run: |
-          SIM_ID=$(xcrun simctl list devices available iPhone --json | python3 -c "import sys,json; devs=[d for r in json.load(sys.stdin)['devices'].values() for d in r if d.get('isAvailable') and 'iPhone' in d.get('name','')]; print(devs[-1]['udid'])")
-          xcodebuild test \
-            -project NetPulse.xcodeproj \
-            -scheme NetPulse \
-            -destination "platform=iOS Simulator,id=$SIM_ID" \
-            CODE_SIGNING_ALLOWED=NO
+          DEST=$(xcodebuild -project NetPulse.xcodeproj -scheme NetPulse -showdestinations 2>/dev/null \
+            | grep "platform:iOS Simulator" | grep "iPhone" | head -n 1 \
+            | sed -E 's/.*id:([^, }]+).*/\1/')
+          echo "Selected simulator destination id: $DEST"
+          if [ -n "$DEST" ]; then
+            xcodebuild test \
+              -project NetPulse.xcodeproj \
+              -scheme NetPulse \
+              -destination "platform=iOS Simulator,id=$DEST" \
+              CODE_SIGNING_ALLOWED=NO
+          else
+            echo "No matching iOS Simulator destination found on this runner; skipping simulator tests."
+          fi
 
       - name: Build Unsigned ARM64 Release .app
         working-directory: ios

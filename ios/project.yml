@@ -3,7 +3,6 @@ options:
   bundleIdPrefix: com.netpulse
   deploymentTarget:
     iOS: "16.0"
-  xcodeVersion: "16.0"
   generateEmptyDirectories: true
 
 settings:
