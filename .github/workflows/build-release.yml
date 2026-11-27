@@ -134,14 +134,18 @@ jobs:
       - name: Create or Update Latest GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
           ls -lh dist/
           if gh release view latest >/dev/null 2>&1; then
             gh release upload latest dist/NetPulse-Android-debug.apk dist/NetPulse-iOS-unsigned.ipa --clobber
           else
             gh release create latest \
+              --target "${{ github.ref_name }}" \
               dist/NetPulse-Android-debug.apk \
               dist/NetPulse-iOS-unsigned.ipa \
               --title "NetPulse Latest Build (Android APK + iOS Unsigned IPA)" \
-              --notes "自动构建产物：\n- **Android**: 直接下载 \`NetPulse-Android-debug.apk\` 安装（Android 8.0–15）\n- **iOS**: 下载 \`NetPulse-iOS-unsigned.ipa\`，使用 **TrollStore 巨魔** 永久安装，或使用 **Sideloadly / AltStore / 爱思助手** 免费 Apple ID 自签安装（零付费权限，内置原生加密 DNS 描述文件切换）"
+              --notes "自动构建产物：
+          - **Android**: 直接下载 \`NetPulse-Android-debug.apk\` 安装（Android 8.0–15）
+          - **iOS**: 下载 \`NetPulse-iOS-unsigned.ipa\`，使用 **TrollStore 巨魔** 永久安装，或使用 **Sideloadly / AltStore / 爱思助手** 免费 Apple ID 自签安装（零付费权限，内置原生加密 DNS 描述文件切换）"
           fi
